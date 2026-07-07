@@ -1,0 +1,1177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cutting Tool Function Visualizer</title>
+  <style>
+    :root {
+      --bg: #eef3f8;
+      --card: #ffffff;
+      --text: #152033;
+      --muted: #667085;
+      --border: #d7e0ec;
+      --blue: #2563eb;
+      --blue-dark: #1d4ed8;
+      --green: #087443;
+      --orange: #c2410c;
+      --red: #b42318;
+      --steel: #64748b;
+      --chip: #f59e0b;
+      --shadow: 0 18px 45px rgba(15, 23, 42, 0.12);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: Inter, Arial, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at top left, rgba(37, 99, 235, 0.14), transparent 36%),
+        linear-gradient(135deg, #f8fbff, var(--bg));
+      min-height: 100vh;
+    }
+
+    .page {
+      width: min(1380px, calc(100% - 28px));
+      margin: 24px auto;
+      display: grid;
+      gap: 18px;
+    }
+
+    header {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 24px;
+      box-shadow: var(--shadow);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: clamp(28px, 4vw, 48px);
+      letter-spacing: -0.05em;
+    }
+
+    .subtitle {
+      margin: 0;
+      color: var(--muted);
+      max-width: 850px;
+      line-height: 1.5;
+    }
+
+    .badge {
+      padding: 10px 14px;
+      border-radius: 999px;
+      color: var(--blue);
+      background: #eef4ff;
+      font-weight: 900;
+      white-space: nowrap;
+      font-size: 13px;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      box-shadow: var(--shadow);
+    }
+
+    .controls {
+      padding: 20px;
+      position: sticky;
+      top: 16px;
+    }
+
+    h2 {
+      margin: 0;
+      font-size: 19px;
+      letter-spacing: -0.02em;
+    }
+
+    .tool-grid {
+      display: grid;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .tool-btn {
+      display: grid;
+      grid-template-columns: 42px 1fr;
+      align-items: center;
+      gap: 12px;
+      width: 100%;
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      color: var(--text);
+      border-radius: 16px;
+      padding: 12px;
+      cursor: pointer;
+      text-align: left;
+      transition: 0.15s ease;
+    }
+
+    .tool-btn:hover {
+      transform: translateY(-1px);
+      border-color: #b8c7dc;
+      background: #f3f7fc;
+    }
+
+    .tool-btn.active {
+      background: #eef4ff;
+      border-color: var(--blue);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.10);
+    }
+
+    .icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 14px;
+      background: #e2e8f0;
+      display: grid;
+      place-items: center;
+      font-size: 22px;
+    }
+
+    .tool-name {
+      font-weight: 950;
+      margin-bottom: 3px;
+    }
+
+    .tool-short {
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.3;
+    }
+
+    .control-section {
+      border-top: 1px solid var(--border);
+      margin-top: 18px;
+      padding-top: 16px;
+    }
+
+    label {
+      display: block;
+      color: var(--muted);
+      font-weight: 800;
+      font-size: 13px;
+      margin: 14px 0 8px;
+    }
+
+    input[type="range"], select {
+      width: 100%;
+    }
+
+    input[type="range"] {
+      accent-color: var(--blue);
+    }
+
+    select {
+      padding: 11px 12px;
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      background: white;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .button-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    button.action {
+      border: 0;
+      border-radius: 13px;
+      padding: 12px 13px;
+      cursor: pointer;
+      background: var(--blue);
+      color: #ffffff;
+      font-weight: 950;
+      transition: 0.15s ease;
+    }
+
+    button.action:hover {
+      background: var(--blue-dark);
+      transform: translateY(-1px);
+    }
+
+    button.secondary {
+      background: #eef4ff;
+      color: var(--blue);
+    }
+
+    button.secondary:hover {
+      background: #dce8ff;
+    }
+
+    .main {
+      min-width: 0;
+      display: grid;
+      gap: 18px;
+    }
+
+    .viewer {
+      padding: 18px;
+      display: grid;
+      grid-template-rows: auto 1fr;
+      gap: 14px;
+      min-height: 620px;
+    }
+
+    .viewer-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .viewer-title p {
+      margin: 6px 0 0;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+
+    .metric {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 13px;
+      min-width: 120px;
+    }
+
+    .metric span {
+      display: block;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 5px;
+    }
+
+    .metric strong {
+      display: block;
+      font-size: 19px;
+      letter-spacing: -0.03em;
+    }
+
+    .canvas-wrap {
+      position: relative;
+      min-height: 500px;
+    }
+
+    canvas {
+      width: 100%;
+      height: 100%;
+      min-height: 500px;
+      border-radius: 20px;
+      border: 1px solid var(--border);
+      background:
+        linear-gradient(rgba(15, 23, 42, 0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(15, 23, 42, 0.04) 1px, transparent 1px),
+        #fbfdff;
+      background-size: 30px 30px;
+    }
+
+    .status-pill {
+      position: absolute;
+      left: 18px;
+      top: 18px;
+      padding: 9px 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.88);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 900;
+      backdrop-filter: blur(8px);
+    }
+
+    .info-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+    }
+
+    .info {
+      padding: 20px;
+    }
+
+    .info p, .info li {
+      color: var(--muted);
+      line-height: 1.55;
+    }
+
+    .info ul {
+      margin: 12px 0 0;
+      padding-left: 20px;
+    }
+
+    .chip-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 13px;
+    }
+
+    .chip {
+      padding: 8px 10px;
+      border-radius: 999px;
+      background: #f1f5f9;
+      color: #334155;
+      font-size: 12px;
+      font-weight: 850;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 12px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .legend span {
+      display: inline-flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      display: inline-block;
+      border-radius: 999px;
+    }
+
+    footer {
+      color: var(--muted);
+      text-align: center;
+      font-size: 12px;
+      padding: 4px 0 18px;
+      line-height: 1.5;
+    }
+
+    @media (max-width: 1040px) {
+      .layout {
+        grid-template-columns: 1fr;
+      }
+
+      .controls {
+        position: static;
+      }
+
+      .metrics {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (max-width: 720px) {
+      header, .viewer-header {
+        flex-direction: column;
+      }
+
+      .info-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .metrics {
+        grid-template-columns: 1fr;
+      }
+
+      .button-row {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header>
+      <div>
+        <h1>Cutting Tool Function Visualizer</h1>
+        <p class="subtitle">Select a machining tool and watch a repeating animation of how it removes material from a workpiece. Adjust speed, feed, depth of cut, and material to compare cutting behavior.</p>
+      </div>
+      <div class="badge">Interactive manufacturing demo</div>
+    </header>
+
+    <div class="layout">
+      <aside class="panel controls">
+        <h2>Select cutting tool</h2>
+        <div class="tool-grid" id="toolGrid"></div>
+
+        <div class="control-section">
+          <h2>Simulation controls</h2>
+
+          <label for="material">Workpiece material</label>
+          <select id="material" onchange="setMaterial(this.value)">
+            <option value="aluminum">Aluminum</option>
+            <option value="mildSteel" selected>Mild steel</option>
+            <option value="stainless">Stainless steel</option>
+            <option value="wood">Wood</option>
+          </select>
+
+          <label for="speed">Cutting speed: <b id="speedValue">1.00×</b></label>
+          <input id="speed" type="range" min="0.35" max="2.4" step="0.05" value="1" oninput="setControl('speed', this.value)">
+
+          <label for="feed">Feed rate: <b id="feedValue">1.00×</b></label>
+          <input id="feed" type="range" min="0.35" max="2.2" step="0.05" value="1" oninput="setControl('feed', this.value)">
+
+          <label for="depth">Depth of cut: <b id="depthValue">1.00×</b></label>
+          <input id="depth" type="range" min="0.35" max="2" step="0.05" value="1" oninput="setControl('depth', this.value)">
+
+          <div class="button-row">
+            <button class="action" onclick="togglePause()" id="pauseBtn">Pause</button>
+            <button class="action secondary" onclick="resetAnimation()">Reset</button>
+          </div>
+        </div>
+
+        <div class="control-section">
+          <h2>Legend</h2>
+          <div class="legend">
+            <span><i class="dot" style="background:#64748b"></i>Tool body</span>
+            <span><i class="dot" style="background:#2563eb"></i>Cutting edge</span>
+            <span><i class="dot" style="background:#94a3b8"></i>Workpiece</span>
+            <span><i class="dot" style="background:#f59e0b"></i>Chips</span>
+            <span><i class="dot" style="background:#ef4444"></i>Heat zone</span>
+          </div>
+        </div>
+      </aside>
+
+      <main class="main">
+        <section class="panel viewer">
+          <div class="viewer-header">
+            <div class="viewer-title">
+              <h2 id="toolTitle">End Mill</h2>
+              <p id="toolDescription">Rotating multi-flute cutter used for slotting, profiling, facing, and contouring.</p>
+            </div>
+            <div class="metrics">
+              <div class="metric">
+                <span>Motion</span>
+                <strong id="motionMetric">Rotary + feed</strong>
+              </div>
+              <div class="metric">
+                <span>Chip load</span>
+                <strong id="chipMetric">Medium</strong>
+              </div>
+              <div class="metric">
+                <span>Heat</span>
+                <strong id="heatMetric">Medium</strong>
+              </div>
+              <div class="metric">
+                <span>Best use</span>
+                <strong id="useMetric">Milling</strong>
+              </div>
+            </div>
+          </div>
+
+          <div class="canvas-wrap">
+            <div class="status-pill" id="statusPill">Cutting cycle running</div>
+            <canvas id="simCanvas"></canvas>
+          </div>
+        </section>
+
+        <section class="info-grid">
+          <article class="panel info">
+            <h2>How it cuts</h2>
+            <p id="howText"></p>
+            <div class="chip-list" id="processTags"></div>
+          </article>
+
+          <article class="panel info">
+            <h2>Typical notes</h2>
+            <ul id="notesList"></ul>
+          </article>
+        </section>
+      </main>
+    </div>
+
+    <footer>
+      Simplified educational visualization only. Real machining depends on tool geometry, machine rigidity, coolant, material grade, spindle power, fixturing, and safety setup.
+    </footer>
+  </div>
+
+  <script>
+    const tools = {
+      endMill: {
+        name: "End Mill",
+        icon: "▥",
+        short: "Slotting, side milling, pockets",
+        description: "Rotating multi-flute cutter used for slotting, profiling, facing, and contouring.",
+        motion: "Rotary + feed",
+        chip: "Medium",
+        heat: "Medium",
+        use: "Milling",
+        tags: ["Rotating cutter", "Multiple flutes", "Side cutting", "Pocketing"],
+        how: "The end mill rotates while feeding sideways into the workpiece. Each flute takes a small bite, shears material away, and throws chips out of the slot or cut wall.",
+        notes: [
+          "Good for flat-bottom slots, pockets, contours, and profile cuts.",
+          "Chip evacuation matters: deep slots need air blast, coolant, or smaller stepdowns.",
+          "Higher feed increases chip thickness; too little feed can rub instead of cut."
+        ]
+      },
+      drill: {
+        name: "Twist Drill",
+        icon: "⌄",
+        short: "Hole-making with axial feed",
+        description: "Pointed rotating tool that advances along its axis to create round holes.",
+        motion: "Rotary + axial feed",
+        chip: "Medium",
+        heat: "High",
+        use: "Drilling",
+        tags: ["Axial feed", "Hole making", "Helical flutes", "Peck drilling"],
+        how: "The drill point starts the hole, then the cutting lips shear material. Helical flutes lift chips upward while the tool moves deeper into the workpiece.",
+        notes: [
+          "Peck drilling helps clear chips in deeper holes.",
+          "Center drilling or spotting improves hole location accuracy.",
+          "Too much feed can overload the drill; too little feed can overheat the tip."
+        ]
+      },
+      lathe: {
+        name: "Lathe Turning Tool",
+        icon: "◁",
+        short: "Single-point turning",
+        description: "Stationary single-point cutting tool removes material from a rotating cylindrical workpiece.",
+        motion: "Workpiece rotates",
+        chip: "Continuous",
+        heat: "Medium",
+        use: "Turning",
+        tags: ["Single-point tool", "External turning", "Facing", "Cylindrical parts"],
+        how: "The workpiece rotates like a cylinder while the tool feeds along its surface. The sharp insert shears a continuous chip and reduces the diameter or faces the end.",
+        notes: [
+          "Good insert geometry improves chip breaking and surface finish.",
+          "Depth of cut changes cutting force significantly.",
+          "Long continuous chips can be dangerous and need chip control."
+        ]
+      },
+      saw: {
+        name: "Band Saw",
+        icon: "▰",
+        short: "Continuous toothed blade",
+        description: "A moving toothed blade passes through the workpiece to separate stock.",
+        motion: "Linear blade",
+        chip: "Small",
+        heat: "Low",
+        use: "Cut-off",
+        tags: ["Cut-off operation", "Toothed blade", "Kerf", "Stock preparation"],
+        how: "Teeth on a moving band enter the workpiece one after another. Each tooth removes a small chip, forming a kerf until the stock is separated.",
+        notes: [
+          "Blade tooth pitch should match material thickness.",
+          "Excess feed can strip teeth or bow the blade.",
+          "Coolant improves blade life for metals."
+        ]
+      },
+      grinding: {
+        name: "Grinding Wheel",
+        icon: "◉",
+        short: "Abrasive material removal",
+        description: "Abrasive wheel removes tiny chips using many hard cutting grains.",
+        motion: "High-speed rotary",
+        chip: "Tiny sparks",
+        heat: "Very high",
+        use: "Finishing",
+        tags: ["Abrasive grains", "Surface finishing", "Sparks", "High speed"],
+        how: "A high-speed abrasive wheel contacts the workpiece. Thousands of hard grains act like tiny cutting tools, removing small particles and often producing sparks and heat.",
+        notes: [
+          "Grinding generates significant heat and may require coolant.",
+          "Wheel dressing restores sharp cutting grains.",
+          "Used for high accuracy, hard materials, and fine surface finish."
+        ]
+      },
+      waterjet: {
+        name: "Waterjet Cutter",
+        icon: "⌁",
+        short: "High-pressure jet erosion",
+        description: "High-pressure water, often mixed with abrasive, erodes material along a programmed path.",
+        motion: "Jet + traverse",
+        chip: "Erosion",
+        heat: "Very low",
+        use: "Profile cutting",
+        tags: ["Cold cutting", "Abrasive jet", "Sheet cutting", "Minimal heat"],
+        how: "A narrow high-pressure stream travels along the cut path. In abrasive waterjet cutting, abrasive particles in the stream erode the material and create a narrow kerf.",
+        notes: [
+          "Useful when heat-affected zones must be avoided.",
+          "Cuts many materials including metals, stone, glass, and composites.",
+          "Cut quality depends on pressure, abrasive flow, standoff, and traverse speed."
+        ]
+      }
+    };
+
+    const materialFactors = {
+      aluminum: { label: "Aluminum", heat: 0.75, chip: 1.15, color: "#b8c4d6" },
+      mildSteel: { label: "Mild steel", heat: 1.0, chip: 1.0, color: "#94a3b8" },
+      stainless: { label: "Stainless steel", heat: 1.35, chip: 0.85, color: "#8492a6" },
+      wood: { label: "Wood", heat: 0.5, chip: 1.35, color: "#c08457" }
+    };
+
+    let selectedTool = "endMill";
+    let controls = {
+      speed: 1,
+      feed: 1,
+      depth: 1,
+      material: "mildSteel"
+    };
+
+    let paused = false;
+    let startTime = performance.now();
+    let pauseTime = 0;
+    let lastTimestamp = 0;
+
+    const canvas = document.getElementById("simCanvas");
+    const ctx = canvas.getContext("2d");
+
+    function buildToolButtons() {
+      const grid = document.getElementById("toolGrid");
+      grid.innerHTML = Object.entries(tools).map(([key, tool]) => `
+        <button class="tool-btn ${key === selectedTool ? "active" : ""}" onclick="selectTool('${key}')" id="btn-${key}">
+          <div class="icon">${tool.icon}</div>
+          <div>
+            <div class="tool-name">${tool.name}</div>
+            <div class="tool-short">${tool.short}</div>
+          </div>
+        </button>
+      `).join("");
+    }
+
+    function selectTool(key) {
+      selectedTool = key;
+      buildToolButtons();
+      resetAnimation();
+      updateText();
+    }
+
+    function setMaterial(value) {
+      controls.material = value;
+      updateText();
+    }
+
+    function setControl(key, value) {
+      controls[key] = Number(value);
+      document.getElementById(`${key}Value`).textContent = `${Number(value).toFixed(2)}×`;
+      updateText();
+    }
+
+    function updateText() {
+      const tool = tools[selectedTool];
+      const material = materialFactors[controls.material];
+
+      document.getElementById("toolTitle").textContent = tool.name;
+      document.getElementById("toolDescription").textContent = tool.description;
+      document.getElementById("motionMetric").textContent = tool.motion;
+      document.getElementById("chipMetric").textContent = adjustedChipLabel(tool.chip);
+      document.getElementById("heatMetric").textContent = adjustedHeatLabel(tool.heat, material.heat);
+      document.getElementById("useMetric").textContent = tool.use;
+      document.getElementById("howText").textContent = tool.how;
+      document.getElementById("processTags").innerHTML = tool.tags.map(tag => `<span class="chip">${tag}</span>`).join("");
+      document.getElementById("notesList").innerHTML = tool.notes.map(note => `<li>${note}</li>`).join("");
+    }
+
+    function adjustedChipLabel(base) {
+      const load = controls.feed * controls.depth * materialFactors[controls.material].chip;
+      if (base === "Continuous") return load > 1.2 ? "Heavy continuous" : "Continuous";
+      if (base === "Tiny sparks") return controls.depth > 1.35 ? "More sparks" : "Fine particles";
+      if (base === "Erosion") return controls.feed > 1.3 ? "Rougher kerf" : "Fine erosion";
+      if (load < 0.75) return "Light";
+      if (load > 1.35) return "Heavy";
+      return "Medium";
+    }
+
+    function adjustedHeatLabel(base, materialHeat) {
+      const heatValue = controls.speed * controls.depth * materialHeat;
+      if (base === "Very low") return heatValue > 1.4 ? "Low" : "Very low";
+      if (heatValue < 0.8) return "Low";
+      if (heatValue > 1.55) return "High";
+      if (base === "Very high") return heatValue > 1.2 ? "Very high" : "High";
+      return "Medium";
+    }
+
+    function togglePause() {
+      paused = !paused;
+      const btn = document.getElementById("pauseBtn");
+      const pill = document.getElementById("statusPill");
+
+      if (paused) {
+        pauseTime = performance.now();
+        btn.textContent = "Resume";
+        pill.textContent = "Paused";
+      } else {
+        startTime += performance.now() - pauseTime;
+        btn.textContent = "Pause";
+        pill.textContent = "Cutting cycle running";
+        requestAnimationFrame(loop);
+      }
+    }
+
+    function resetAnimation() {
+      startTime = performance.now();
+      paused = false;
+      document.getElementById("pauseBtn").textContent = "Pause";
+      document.getElementById("statusPill").textContent = "Cutting cycle running";
+    }
+
+    function resizeCanvas() {
+      const rect = canvas.getBoundingClientRect();
+      canvas.width = Math.floor(rect.width * devicePixelRatio);
+      canvas.height = Math.floor(rect.height * devicePixelRatio);
+      ctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+    }
+
+    function roundedRect(x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+    }
+
+    function drawWorkpiece(x, y, w, h, cutProgress, toolKey) {
+      const material = materialFactors[controls.material];
+      ctx.save();
+      roundedRect(x, y, w, h, 12);
+      ctx.fillStyle = material.color;
+      ctx.fill();
+      ctx.strokeStyle = "#475569";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.fillStyle = "rgba(255,255,255,0.24)";
+      for (let i = 0; i < 8; i++) {
+        ctx.fillRect(x + 20 + i * 80, y + 15, 35, 3);
+      }
+
+      const cutDepth = 32 * controls.depth;
+      const feedCut = w * cutProgress;
+
+      if (toolKey === "endMill") {
+        ctx.globalCompositeOperation = "destination-out";
+        roundedRect(x + 22, y + 20, Math.max(0, feedCut - 30), cutDepth, 8);
+        ctx.fill();
+        ctx.globalCompositeOperation = "source-over";
+        ctx.strokeStyle = "rgba(37,99,235,0.4)";
+        ctx.strokeRect(x + 22, y + 20, Math.max(0, feedCut - 30), cutDepth);
+      }
+
+      if (toolKey === "drill") {
+        const cx = x + w * 0.52;
+        const holeDepth = h * Math.min(1, cutProgress * 1.25);
+        ctx.globalCompositeOperation = "destination-out";
+        ctx.fillRect(cx - 18, y, 36, holeDepth);
+        ctx.globalCompositeOperation = "source-over";
+        ctx.strokeStyle = "rgba(37,99,235,0.4)";
+        ctx.strokeRect(cx - 18, y, 36, holeDepth);
+      }
+
+      if (toolKey === "lathe") {
+        const removal = 36 * controls.depth * cutProgress;
+        ctx.globalCompositeOperation = "destination-out";
+        ctx.fillRect(x + 20, y + 2, w - 40, removal);
+        ctx.fillRect(x + 20, y + h - removal - 2, w - 40, removal);
+        ctx.globalCompositeOperation = "source-over";
+      }
+
+      if (toolKey === "saw") {
+        const cx = x + w * 0.52;
+        const kerf = 10 + controls.depth * 5;
+        const depth = h * Math.min(1, cutProgress * 1.1);
+        ctx.globalCompositeOperation = "destination-out";
+        ctx.fillRect(cx - kerf / 2, y, kerf, depth);
+        ctx.globalCompositeOperation = "source-over";
+        ctx.fillStyle = "rgba(255,255,255,0.22)";
+        ctx.fillRect(cx + kerf / 2 + 3, y, 5, depth);
+      }
+
+      if (toolKey === "grinding") {
+        const removal = 22 * controls.depth * Math.min(1, cutProgress * 1.35);
+        ctx.globalCompositeOperation = "destination-out";
+        ctx.fillRect(x + 20, y - 1, w - 40, removal);
+        ctx.globalCompositeOperation = "source-over";
+      }
+
+      if (toolKey === "waterjet") {
+        const cx = x + w * cutProgress;
+        ctx.globalCompositeOperation = "destination-out";
+        ctx.fillRect(cx - 5, y, 10, h);
+        ctx.globalCompositeOperation = "source-over";
+        ctx.strokeStyle = "rgba(37,99,235,0.35)";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(cx, y);
+        ctx.lineTo(cx, y + h);
+        ctx.stroke();
+      }
+
+      ctx.restore();
+    }
+
+    function drawChips(x, y, count, t, spread, type) {
+      ctx.save();
+      for (let i = 0; i < count; i++) {
+        const phase = (t * (0.8 + i * 0.03) + i * 17.1) % 1;
+        const angle = -Math.PI / 3 - (i % 7) * 0.12;
+        const dist = phase * spread * (0.6 + (i % 5) * 0.12);
+        const cx = x + Math.cos(angle) * dist + Math.sin(i) * 10;
+        const cy = y + Math.sin(angle) * dist + Math.cos(i) * 8 + phase * 35;
+
+        if (type === "spark") {
+          ctx.strokeStyle = i % 3 === 0 ? "#ef4444" : "#f59e0b";
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(cx, cy);
+          ctx.lineTo(cx + 16 * Math.cos(angle), cy + 16 * Math.sin(angle));
+          ctx.stroke();
+        } else if (type === "water") {
+          ctx.fillStyle = i % 2 === 0 ? "#38bdf8" : "#93c5fd";
+          ctx.beginPath();
+          ctx.arc(cx, cy, 2 + (i % 3), 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          ctx.fillStyle = i % 2 === 0 ? "#f59e0b" : "#d97706";
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.rotate(i + t * 8);
+          ctx.fillRect(-4, -2, 8 + (i % 4), 4);
+          ctx.restore();
+        }
+      }
+      ctx.restore();
+    }
+
+    function drawHeat(x, y, radius, intensity) {
+      ctx.save();
+      const grad = ctx.createRadialGradient(x, y, 0, x, y, radius);
+      grad.addColorStop(0, `rgba(239, 68, 68, ${0.35 * intensity})`);
+      grad.addColorStop(0.5, `rgba(245, 158, 11, ${0.18 * intensity})`);
+      grad.addColorStop(1, "rgba(239, 68, 68, 0)");
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(x, y, radius, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawEndMill(t, w, h, progress) {
+      const work = { x: w * 0.14, y: h * 0.58, w: w * 0.72, h: h * 0.18 };
+      drawWorkpiece(work.x, work.y, work.w, work.h, progress, "endMill");
+
+      const toolX = work.x + 28 + progress * (work.w - 70);
+      const toolY = work.y + 20 + 16 * controls.depth;
+      const spin = t * 22 * controls.speed;
+
+      drawHeat(toolX, toolY + 5, 70, controls.speed * controls.depth * materialFactors[controls.material].heat);
+
+      ctx.save();
+      ctx.translate(toolX, toolY - 70);
+      ctx.fillStyle = "#64748b";
+      roundedRect(-16, -85, 32, 90, 8);
+      ctx.fill();
+      ctx.strokeStyle = "#334155";
+      ctx.stroke();
+
+      ctx.translate(0, 25);
+      ctx.rotate(spin);
+      for (let i = 0; i < 4; i++) {
+        ctx.rotate(Math.PI / 2);
+        ctx.fillStyle = "#2563eb";
+        ctx.fillRect(-5, -55, 10, 60);
+        ctx.fillStyle = "#bfdbfe";
+        ctx.fillRect(4, -55, 4, 60);
+      }
+      ctx.restore();
+
+      drawChips(toolX + 8, toolY + 12, Math.floor(20 * controls.feed * controls.depth), t, 120, "chip");
+    }
+
+    function drawDrill(t, w, h, progress) {
+      const work = { x: w * 0.22, y: h * 0.60, w: w * 0.56, h: h * 0.18 };
+      drawWorkpiece(work.x, work.y, work.w, work.h, progress, "drill");
+
+      const cx = work.x + work.w * 0.52;
+      const maxDepth = work.h + 105;
+      const y = work.y - 120 + progress * maxDepth;
+      const spin = t * 24 * controls.speed;
+
+      drawHeat(cx, Math.min(y + 120, work.y + work.h - 10), 62, controls.speed * controls.depth * materialFactors[controls.material].heat);
+
+      ctx.save();
+      ctx.translate(cx, y);
+      ctx.fillStyle = "#64748b";
+      roundedRect(-15, -90, 30, 105, 8);
+      ctx.fill();
+
+      ctx.rotate(spin * 0.15);
+      ctx.strokeStyle = "#2563eb";
+      ctx.lineWidth = 5;
+      for (let i = -70; i < 30; i += 22) {
+        ctx.beginPath();
+        ctx.moveTo(-12, i);
+        ctx.bezierCurveTo(10, i + 12, -10, i + 22, 12, i + 34);
+        ctx.stroke();
+      }
+
+      ctx.fillStyle = "#2563eb";
+      ctx.beginPath();
+      ctx.moveTo(-16, 15);
+      ctx.lineTo(0, 45);
+      ctx.lineTo(16, 15);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+
+      drawChips(cx + 18, Math.min(y + 115, work.y + 10), Math.floor(16 * controls.feed), t, 90, "chip");
+    }
+
+    function drawLathe(t, w, h, progress) {
+      const cx = w * 0.48;
+      const cy = h * 0.61;
+      const length = w * 0.58;
+      const radius = h * 0.095;
+      const removal = 28 * controls.depth * progress;
+
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.fillStyle = materialFactors[controls.material].color;
+      roundedRect(-length / 2, -radius + removal / 2, length, radius * 2 - removal, 999);
+      ctx.fill();
+      ctx.strokeStyle = "#475569";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.strokeStyle = "rgba(255,255,255,0.45)";
+      ctx.lineWidth = 2;
+      for (let i = -5; i <= 5; i++) {
+        const off = Math.sin(t * 12 * controls.speed + i) * 6;
+        ctx.beginPath();
+        ctx.ellipse(i * length / 12, off, 18, 5, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      const toolX = cx + length * 0.28 - progress * length * 0.56;
+      const toolY = cy - radius - 22 + removal / 2;
+      drawHeat(toolX, toolY + 28, 65, controls.speed * controls.depth * materialFactors[controls.material].heat);
+
+      ctx.save();
+      ctx.translate(toolX, toolY);
+      ctx.fillStyle = "#64748b";
+      roundedRect(0, -28, 115, 36, 8);
+      ctx.fill();
+      ctx.strokeStyle = "#334155";
+      ctx.stroke();
+      ctx.fillStyle = "#2563eb";
+      ctx.beginPath();
+      ctx.moveTo(0, -34);
+      ctx.lineTo(-38, 6);
+      ctx.lineTo(0, 12);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+
+      drawChips(toolX - 18, toolY + 20, Math.floor(24 * controls.feed * controls.depth), t, 140, "chip");
+    }
+
+    function drawSaw(t, w, h, progress) {
+      const work = { x: w * 0.22, y: h * 0.58, w: w * 0.56, h: h * 0.18 };
+      drawWorkpiece(work.x, work.y, work.w, work.h, progress, "saw");
+
+      const cx = work.x + work.w * 0.52;
+      const bladeY = work.y - 90 + progress * (work.h + 110);
+      ctx.save();
+      ctx.fillStyle = "#64748b";
+      roundedRect(cx - 13, bladeY - 210, 26, 300, 6);
+      ctx.fill();
+
+      ctx.fillStyle = "#2563eb";
+      for (let i = 0; i < 24; i++) {
+        const yy = bladeY - 195 + i * 13 + (t * 75 * controls.speed) % 13;
+        ctx.beginPath();
+        ctx.moveTo(cx - 13, yy);
+        ctx.lineTo(cx - 25, yy + 6);
+        ctx.lineTo(cx - 13, yy + 12);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+
+      drawHeat(cx, Math.min(bladeY, work.y + work.h), 48, 0.6 * controls.speed * materialFactors[controls.material].heat);
+      drawChips(cx + 15, Math.min(bladeY + 15, work.y + work.h), Math.floor(13 * controls.feed), t, 80, "chip");
+    }
+
+    function drawGrinding(t, w, h, progress) {
+      const work = { x: w * 0.16, y: h * 0.64, w: w * 0.68, h: h * 0.16 };
+      drawWorkpiece(work.x, work.y, work.w, work.h, progress, "grinding");
+
+      const wheelX = work.x + 45 + progress * (work.w - 90);
+      const wheelY = work.y - 5;
+      const spin = t * 34 * controls.speed;
+
+      drawHeat(wheelX, wheelY + 8, 95, 1.3 * controls.speed * controls.depth * materialFactors[controls.material].heat);
+
+      ctx.save();
+      ctx.translate(wheelX, wheelY - 45);
+      ctx.rotate(spin);
+      ctx.fillStyle = "#64748b";
+      ctx.beginPath();
+      ctx.arc(0, 0, 62, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "#334155";
+      ctx.lineWidth = 3;
+      ctx.stroke();
+
+      ctx.strokeStyle = "#94a3b8";
+      ctx.lineWidth = 2;
+      for (let i = 0; i < 10; i++) {
+        ctx.rotate(Math.PI / 5);
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(60, 0);
+        ctx.stroke();
+      }
+
+      ctx.fillStyle = "#e2e8f0";
+      ctx.beginPath();
+      ctx.arc(0, 0, 18, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      drawChips(wheelX + 20, wheelY + 10, Math.floor(34 * controls.depth * controls.speed), t, 170, "spark");
+    }
+
+    function drawWaterjet(t, w, h, progress) {
+      const work = { x: w * 0.16, y: h * 0.58, w: w * 0.68, h: h * 0.18 };
+      drawWorkpiece(work.x, work.y, work.w, work.h, progress, "waterjet");
+
+      const jetX = work.x + progress * work.w;
+      const nozzleY = work.y - 120;
+
+      ctx.save();
+      ctx.fillStyle = "#64748b";
+      roundedRect(jetX - 20, nozzleY - 40, 40, 56, 10);
+      ctx.fill();
+      ctx.fillStyle = "#2563eb";
+      ctx.beginPath();
+      ctx.moveTo(jetX - 10, nozzleY + 16);
+      ctx.lineTo(jetX + 10, nozzleY + 16);
+      ctx.lineTo(jetX + 5, nozzleY + 40);
+      ctx.lineTo(jetX - 5, nozzleY + 40);
+      ctx.closePath();
+      ctx.fill();
+
+      const grad = ctx.createLinearGradient(jetX, nozzleY + 35, jetX, work.y + work.h + 80);
+      grad.addColorStop(0, "rgba(37, 99, 235, 0.95)");
+      grad.addColorStop(0.5, "rgba(56, 189, 248, 0.65)");
+      grad.addColorStop(1, "rgba(147, 197, 253, 0)");
+      ctx.strokeStyle = grad;
+      ctx.lineWidth = 8;
+      ctx.beginPath();
+      ctx.moveTo(jetX, nozzleY + 35);
+      ctx.lineTo(jetX + Math.sin(t * 40) * 1.5, work.y + work.h + 72);
+      ctx.stroke();
+      ctx.restore();
+
+      drawChips(jetX + 8, work.y + work.h + 12, Math.floor(26 * controls.feed), t, 100, "water");
+    }
+
+    function drawLabels(w, h, progress) {
+      ctx.save();
+      ctx.fillStyle = "#152033";
+      ctx.font = "900 14px Arial";
+      ctx.fillText(`Feed: ${(controls.feed).toFixed(2)}×`, 28, h - 64);
+      ctx.fillText(`Speed: ${(controls.speed).toFixed(2)}×`, 28, h - 42);
+      ctx.fillText(`Depth: ${(controls.depth).toFixed(2)}×`, 28, h - 20);
+
+      ctx.fillStyle = "#667085";
+      ctx.font = "800 12px Arial";
+      ctx.fillText(`Cycle progress: ${Math.round(progress * 100)}%`, w - 170, h - 24);
+      ctx.restore();
+    }
+
+    function draw(timestamp) {
+      resizeCanvas();
+
+      const rect = canvas.getBoundingClientRect();
+      const w = rect.width;
+      const h = rect.height;
+
+      ctx.clearRect(0, 0, w, h);
+
+      const elapsed = (timestamp - startTime) / 1000;
+      const cycle = 4.3 / controls.feed;
+      const raw = (elapsed * controls.speed / cycle) % 1;
+      const progress = easeInOut(raw);
+
+      drawSceneBackground(w, h);
+
+      if (selectedTool === "endMill") drawEndMill(elapsed, w, h, progress);
+      if (selectedTool === "drill") drawDrill(elapsed, w, h, progress);
+      if (selectedTool === "lathe") drawLathe(elapsed, w, h, progress);
+      if (selectedTool === "saw") drawSaw(elapsed, w, h, progress);
+      if (selectedTool === "grinding") drawGrinding(elapsed, w, h, progress);
+      if (selectedTool === "waterjet") drawWaterjet(elapsed, w, h, progress);
+
+      drawLabels(w, h, progress);
+    }
+
+    function drawSceneBackground(w, h) {
+      ctx.save();
+      ctx.fillStyle = "rgba(37, 99, 235, 0.05)";
+      roundedRect(w * 0.08, h * 0.18, w * 0.84, h * 0.68, 28);
+      ctx.fill();
+
+      ctx.strokeStyle = "rgba(100, 116, 139, 0.25)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(w * 0.08, h * 0.80);
+      ctx.lineTo(w * 0.92, h * 0.80);
+      ctx.stroke();
+
+      ctx.fillStyle = "#475569";
+      roundedRect(w * 0.16, h * 0.78, w * 0.68, h * 0.045, 12);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function easeInOut(x) {
+      return x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
+    }
+
+    function loop(timestamp) {
+      lastTimestamp = timestamp;
+      draw(timestamp);
+      if (!paused) requestAnimationFrame(loop);
+    }
+
+    window.addEventListener("resize", () => draw(lastTimestamp || performance.now()));
+
+    buildToolButtons();
+    updateText();
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
